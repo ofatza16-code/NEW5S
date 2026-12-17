@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
 <script>
-var WEB_APP_URL="https://script.google.com/macros/s/AKfycbyJiC6FEse3pQvA4ijFrFbdl8PfZGi06AZKxdWfUgmypMD3hZSl3eq9HCeUD-Yczi0r/exec";
+var WEB_APP_URL="https://script.google.com/macros/s/AKfycbxGPoKZ5D32rVdf_W9YBiajVDj4CPHcoj4mwjD0KrI2Ot6-uE1eW8NyBFQlyfuu-zJo/exec";
 (function(){
   if(typeof google!=="undefined"&&google.script&&google.script.run)return;
   function make(ok,fail){
@@ -945,7 +945,7 @@ function delPhoto(k,i){
   renderThumbs(k);
 }
 
-/* บันทึกคะแนน + อัปโหลดรูปทีละรูปพร้อม Fallback สำรอง */
+/* บันทึกคะแนน Remark และรูปภาพทั้งหมดผ่าน submitAudit ครั้งเดียว (ไม่เรียก addPhoto) */
 $("f-sub").onclick=function(){
   var doneCount=KEYS.filter(function(k){return typeof SCORES[k]==="number"&&isFinite(SCORES[k]);}).length;
   if(doneCount<10){
@@ -954,61 +954,31 @@ $("f-sub").onclick=function(){
     $("f-msg").scrollIntoView({behavior:"smooth",block:"center"});
     return;
   }
-  var queue=[];
-  KEYS.forEach(function(k){plist(PHOTOS[k]).forEach(function(d,i){queue.push({item:k,idx:i+1,data:d})})});
-  var total=queue.length,area=CUR_AREA.slice(),remCopy=Object.assign({},REMARKS);
+  var area=CUR_AREA.slice(),remCopy=Object.assign({},REMARKS);
   var scoresArr=KEYS.map(function(k){return SCORES[k]});
+  var photosCopy={},total=0;
+  KEYS.forEach(function(k){
+    var list=plist(PHOTOS[k]).filter(function(d){return d && String(d).length>20;});
+    if(list.length){photosCopy[k]=list;total+=list.length;}
+  });
 
-  $("f-msg").textContent="กำลังบันทึกคะแนนและ Remark…";
+  $("f-msg").textContent="กำลังบันทึกคะแนน"+(total?(" และอัปโหลดรูป "+total+" รูป"):"")+"…";
   $("f-msg").className="msg";
   $("f-sub").className="btn off";
   $("f-sub").textContent="กำลังบันทึก…";
 
-  function finish(res,okPhotos,failed){
-    var msgTxt="บันทึกผลการตรวจ "+area[0]+" เรียบร้อยแล้ว (รวม "+res.total+" คะแนน)"+
-      (res.sheet?"\nบันทึกที่ "+res.sheet+" แถวที่ "+res.row:"")+
-      "\nรูปภาพ: อัปโหลดสำเร็จ "+okPhotos+" จาก "+total+" รูป";
-    if(failed.length)msgTxt+="\n\nรูปที่อัปโหลดไม่สำเร็จ "+failed.length+" รูป: "+failed[0].err;
+  google.script.run.withSuccessHandler(function(res){
+    var okPhotos=(res&&typeof res.photos==="number")?res.photos:0;
+    var msgTxt="บันทึกผลการตรวจ "+area[0]+" เรียบร้อยแล้ว (รวม "+((res&&res.total)||0)+" คะแนน)"+
+      (res&&res.sheet?"\nบันทึกที่ "+res.sheet+" แถวที่ "+res.row:"")+
+      "\nรูปภาพ: บันทึกสำเร็จ "+okPhotos+" จาก "+total+" รูป";
+    if(res&&res.photoError)msgTxt+="\n\nหมายเหตุรูปภาพ: "+res.photoError;
     alert(msgTxt);
     DASH=null;LAST_SIG="";DATA={};
     $("form-box").style.display="none";
     $("dock").classList.remove("on");
     $("scan-box").style.display="block";
     tab(2);
-  }
-
-  google.script.run.withSuccessHandler(function(res){
-    if(!res || !res.row){
-      finish(res||{total:scoresArr.reduce(function(a,b){return a+b},0)},0,[{item:"-",err:"ไม่ได้รับเลขแถว (row) หลังบันทึกคะแนน"}]);
-      return;
-    }
-    queue=queue.filter(function(itemObj){return itemObj && itemObj.data && String(itemObj.data).length>20;});
-    total=queue.length;
-    if(!total){finish(res,0,[]);return}
-    var okCount=0,failed=[],pos=0;
-    function next(){
-      if(pos>=queue.length){finish(res,okCount,failed);return}
-      var q=queue[pos++],tries=0;
-      $("f-msg").textContent="กำลังอัปโหลดรูป "+pos+" / "+total+" (ข้อ "+q.item+")…";
-      (function send(){
-        tries++;
-        google.script.run.withSuccessHandler(function(){okCount++;next()})
-        .withFailureHandler(function(e){
-          var errMsg=String(e&&e.message||e);
-          if(tries<3){setTimeout(send,700*tries);return}
-          failed.push({item:q.item,err:errMsg});
-          next();
-        }).addPhoto({
-          row:res.row,
-          code:res.code||area[0],
-          dateStr:res.dateStr,
-          item:q.item,
-          idx:q.idx,
-          data:q.data
-        });
-      })();
-    }
-    next();
   }).withFailureHandler(function(e){
     $("f-sub").className="btn";
     $("f-sub").textContent="บันทึกผลตรวจ";
@@ -1019,7 +989,7 @@ $("f-sub").onclick=function(){
     name:area[1],
     scores:scoresArr,
     remarks:remCopy,
-    photos:{}
+    photos:photosCopy
   });
 };
 
