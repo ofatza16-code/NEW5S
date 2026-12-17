@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
 <script>
-var WEB_APP_URL="https://script.google.com/macros/s/AKfycbysS_qx2GPA1L0FtZftr5Gmso8HmO7rAUkhSp9VO0uw-vijUGi0JpAp7UOUxFr8FZGA/exec";
+var WEB_APP_URL="https://script.google.com/macros/s/AKfycbxGPoKZ5D32rVdf_W9YBiajVDj4CPHcoj4mwjD0KrI2Ot6-uE1eW8NyBFQlyfuu-zJo/exec";
 (function(){
   if(typeof google!=="undefined"&&google.script&&google.script.run)return;
   function make(ok,fail){
@@ -590,7 +590,8 @@ select.date-sel{color:var(--cyan);font-weight:600;font-size:12px}
                 <th>พื้นที่ตรวจ (Area)</th>
                 <th>รหัส</th>
                 <th>คะแนน</th>
-                <th>รูปภาพ / Remark</th>
+                <th>รูปภาพ</th>
+                <th>Remark</th>
                 <th>สถานะ</th>
               </tr>
             </thead>
@@ -932,6 +933,12 @@ $("f-sub").onclick=function(){
   }
 
   google.script.run.withSuccessHandler(function(res){
+    if(!res || !res.row){
+      finish(res||{total:scoresArr.reduce(function(a,b){return a+b},0)},0,[{item:"-",err:"ไม่ได้รับเลขแถว (row) หลังบันทึกคะแนน"}]);
+      return;
+    }
+    queue=queue.filter(function(itemObj){return itemObj && itemObj.data && String(itemObj.data).length>20;});
+    total=queue.length;
     if(!total){finish(res,0,[]);return}
     var okCount=0,failed=[],pos=0;
     function next(){
@@ -1174,7 +1181,7 @@ $("modal").addEventListener("touchend",function(e){var d=e.changedTouches[0].cli
 function loadDash(silent){
   var prevDay=$("dsel")?$("dsel").value:"";
   if(!silent && !DASH){
-    $("tbl-body").innerHTML='<tr><td colspan="5" class="empty">กำลังโหลดข้อมูลเรียลไทม์...</td></tr>';
+    $("tbl-body").innerHTML='<tr><td colspan="6" class="empty">กำลังโหลดข้อมูลเรียลไทม์...</td></tr>';
   }
   if($("rt-status"))$("rt-status").textContent="กำลังอัปเดต...";
   google.script.run.withSuccessHandler(function(d){
@@ -1235,7 +1242,7 @@ function loadDash(silent){
   }).withFailureHandler(function(e){
     if($("rt-status"))$("rt-status").textContent="อัปเดตไม่สำเร็จ";
     if(!silent){
-      $("tbl-body").innerHTML='<tr><td colspan="5" class="empty">โหลดข้อมูลไม่ได้: '+esc(e.message)+'</td></tr>';
+      $("tbl-body").innerHTML='<tr><td colspan="6" class="empty">โหลดข้อมูลไม่ได้: '+esc(e.message)+'</td></tr>';
     }
   }).getDashboard();
 }
@@ -1257,7 +1264,7 @@ $("ftabs").onclick=function(e){
 function render(){
   if(!DASH||!DASH.dates.length){
     $("area-chart").innerHTML='<div class="empty">ยังไม่มีข้อมูลการตรวจในระบบ</div>';
-    $("tbl-body").innerHTML='<tr><td colspan="5" class="empty">ยังไม่มีข้อมูลการตรวจในระบบ</td></tr>';
+    $("tbl-body").innerHTML='<tr><td colspan="6" class="empty">ยังไม่มีข้อมูลการตรวจในระบบ</td></tr>';
     return;
   }
   var t=DASH.target,day=$("dsel").value||DASH.dates[DASH.dates.length-1];
@@ -1363,23 +1370,26 @@ function render(){
       });
     }
 
-    var badgeParts=[];
-    if(pCount>0)badgeParts.push('📷 '+pCount);
-    if(rCount>0)badgeParts.push('💬 '+rCount);
-    var actionCell=badgeParts.length?'<button type="button" class="btn-load-p">'+badgeParts.join(' · ')+' ▾</button>':'–';
+    var photoCell=pCount>0
+      ?'<button type="button" class="btn-load-p" onclick="event.stopPropagation();toggleRow('+idx+')">📷 '+pCount+' รูป ▾</button>'
+      :'–';
+    var remarkCell=rCount>0
+      ?'<button type="button" class="btn-load-p" onclick="event.stopPropagation();toggleRow('+idx+')">💬 '+rCount+' ข้อ ▾</button>'
+      :'–';
 
     html+='<tr class="row-main" onclick="toggleRow('+idx+')">'+
       '<td class="c-name">'+esc(r.name)+'<small class="sub">ตรวจล่าสุด '+esc(String(r.t||"").slice(0,5))+(r.n>1?' · ตรวจ '+r.n+' ครั้งในวันนี้':'')+'</small></td>'+
       '<td class="num">'+esc(r.code)+'</td>'+
       '<td class="c-score num">'+r.total+' ('+pc(r.pct)+')</td>'+
-      '<td>'+actionCell+'</td>'+
+      '<td>'+photoCell+'</td>'+
+      '<td>'+remarkCell+'</td>'+
       '<td><span class="pill '+(r.ok?'ok':'no')+'">'+(r.ok?'Pass':'Need improvement')+'</span></td>'+
     '</tr>'+
     '<tr class="row-det'+(hasDetails?' open':'')+'" id="rdet-'+idx+'">'+
-      '<td colspan="5"><div class="det-inner">'+detHtml+'</div></td>'+
+      '<td colspan="6"><div class="det-inner">'+detHtml+'</div></td>'+
     '</tr>';
   });
-  $("tbl-body").innerHTML=html||'<tr><td colspan="5" class="empty">'+(rsAll.length?'ไม่พบข้อมูลที่ตรงตามเงื่อนไข':'ยังไม่มีการตรวจในวันที่เลือก')+'</td></tr>';
+  $("tbl-body").innerHTML=html||'<tr><td colspan="6" class="empty">'+(rsAll.length?'ไม่พบข้อมูลที่ตรงตามเงื่อนไข':'ยังไม่มีการตรวจในวันที่เลือก')+'</td></tr>';
 
   sorted.forEach(function(r,idx){
     if(ROWMETA[idx]&&ROWMETA[idx].st===0)loadRowPhotos(idx);
