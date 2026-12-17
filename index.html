@@ -57,24 +57,27 @@ var WEB_APP_URL="https://script.google.com/macros/s/AKfycbyJiC6FEse3pQvA4ijFrFbd
 <script>if(!window.jsQR){var s=document.createElement("script");s.src="./jsQR.min.js";document.head.appendChild(s);}</script>
 <style>
 :root{
-  --sb-bg:#ffffff;
-  --sb-line:#e2e8f0;
-  --sb-ink:#64748b;
-  --sb-active:rgba(2,132,199,.10);
-  --main-bg:#f4f7fb;
-  --card-bg:#ffffff;
-  --line:#e2e8f0;
+  --sb-bg:rgba(255,255,255,.86);
+  --sb-line:rgba(99,102,241,.14);
+  --sb-ink:#475569;
+  --sb-active:linear-gradient(135deg,rgba(99,102,241,.14),rgba(6,182,212,.14));
+  --main-bg:#f5f7ff;
+  --card-bg:rgba(255,255,255,.92);
+  --line:rgba(148,163,184,.28);
   --ink:#0f172a;
   --mut:#64748b;
-  --cyan:#0284c7;
-  --blue:#2563eb;
+  --cyan:#0891b2;
+  --blue:#3b82f6;
   --purple:#7c3aed;
-  --ok:#16a34a;
-  --warn:#d97706;
-  --bad:#e11d48;
-  --grad:linear-gradient(135deg,#2563eb,#06b6d4);
-  --r:18px;
-  --shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06);
+  --pink:#ec4899;
+  --ok:#10b981;
+  --warn:#f59e0b;
+  --bad:#f43f5e;
+  --grad:linear-gradient(135deg,#4f46e5 0%,#06b6d4 55%,#10b981 100%);
+  --grad-btn:linear-gradient(135deg,#6366f1 0%,#2563eb 50%,#06b6d4 100%);
+  --grad-warm:linear-gradient(135deg,#f59e0b,#ec4899);
+  --r:20px;
+  --shadow:0 2px 6px rgba(79,70,229,.05),0 12px 32px rgba(15,23,42,.07);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;min-height:100%}
@@ -83,8 +86,10 @@ body{
   display:flex;
   flex-wrap:wrap;
   background:
-    radial-gradient(900px 480px at 85% -8%,rgba(37,99,235,.07),transparent 60%),
-    radial-gradient(760px 420px at -5% 108%,rgba(6,182,212,.06),transparent 60%),
+    radial-gradient(820px 460px at 8% -6%,rgba(124,58,237,.14),transparent 60%),
+    radial-gradient(900px 520px at 92% -4%,rgba(6,182,212,.15),transparent 60%),
+    radial-gradient(760px 460px at 88% 104%,rgba(236,72,153,.10),transparent 62%),
+    radial-gradient(700px 420px at 4% 98%,rgba(245,158,11,.10),transparent 60%),
     var(--main-bg);
   background-attachment:fixed;
   color:var(--ink);
@@ -154,8 +159,25 @@ button,.btn,label,select{touch-action:manipulation}
 
 .panel,.chart-frame,.q-item,.tbl-wrap,.donut-col,.rank-card{
   background:var(--card-bg);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);
 }
+.sb-item.on{background:var(--sb-active);color:#4f46e5;font-weight:700;box-shadow:inset 0 0 0 1px rgba(99,102,241,.28)}
+.btn{background:var(--grad-btn);box-shadow:0 10px 24px rgba(79,70,229,.30)}
+.btn:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.cat-sec:nth-child(1) .cat-hd{color:#7c3aed;border-bottom-color:rgba(124,58,237,.25)}
+.cat-sec:nth-child(2) .cat-hd{color:#2563eb;border-bottom-color:rgba(37,99,235,.25)}
+.cat-sec:nth-child(3) .cat-hd{color:#0891b2;border-bottom-color:rgba(8,145,178,.25)}
+.cat-sec:nth-child(4) .cat-hd{color:#059669;border-bottom-color:rgba(5,150,105,.25)}
+.cat-sec:nth-child(5) .cat-hd{color:#d97706;border-bottom-color:rgba(217,119,6,.25)}
+.det-box{background:linear-gradient(180deg,rgba(236,254,255,.65),#ffffff 42%);border-color:rgba(6,182,212,.28)}
+.det-box.rem{background:linear-gradient(180deg,rgba(255,251,235,.85),#ffffff 42%);border-color:rgba(245,158,11,.35)}
+.p-card{transition:transform .16s ease,box-shadow .16s ease}
+.p-card:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(8,145,178,.18)}
+.pill.ok{background:linear-gradient(135deg,#dcfce7,#bbf7d0);color:#166534;box-shadow:inset 0 0 0 1px rgba(22,163,74,.22)}
+.pill.no{background:linear-gradient(135deg,#ffe4e6,#fecdd3);color:#9f1239;box-shadow:inset 0 0 0 1px rgba(225,29,72,.22)}
+.btn-load-p{background:linear-gradient(135deg,#e0f2fe,#ede9fe);color:#3730a3;border:1px solid rgba(99,102,241,.28);font-weight:600}
+.btn-load-p:hover{filter:brightness(.97)}
 .panel{padding:clamp(16px,2.5vw,24px);margin-bottom:16px}
 
 /* Scanner & Form */
@@ -686,7 +708,7 @@ var stream=null,scanTimer=0,scanning=false,scanCycle=0;
 var canvas=document.createElement("canvas"),ctx=canvas.getContext("2d",{willReadFrequently:true});
 var det=null;try{if("BarcodeDetector" in window)det=new BarcodeDetector({formats:["qr_code"]})}catch(e){det=null}
 var CATS=["สะสาง","สะดวก","สะอาด","สุขลักษณะ","สร้างนิสัย"];
-var CAT_COLS=["#a78bfa","#3b82f6","#22c3ee","#6366f1","#14b8a6"];
+var CAT_COLS=["#8b5cf6","#3b82f6","#06b6d4","#10b981","#f59e0b"];
 var KEYS=["1.1","1.2","2.1","2.2","3.1","3.2","4.1","4.2","5.1","5.2"];
 
 var ITEMS=[
@@ -1161,7 +1183,7 @@ function openGal(g,i,e){
   var p=list[GCUR.i];
   var srcUrl=resolvePhotoSrc(p.id);
   $("m-img").src=srcUrl||'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-  $("m-cap").textContent=(p.cap||"")+(!srcUrl?" (กำลังโหลดรูปจาก Google Drive...)":"");
+  $("m-cap").textContent=(p.cap||"")+(!srcUrl?" (กำลังโหลดรูปภาพ...)":"");
   var many=list.length>1;$("m-prev").style.display=$("m-next").style.display=many?"block":"none";
   $("modal").classList.remove("zoom");
   $("modal").classList.add("on");
@@ -1351,8 +1373,16 @@ function render(){
     });
     detHtml+='</div>';
 
-    ROWMETA[idx]={d:r.d,code:r.code,st:pCount>0?0:2};
-    if(pCount>0){
+    var hasLegacyDrive=false;
+    if(r.photos){
+      Object.keys(r.photos).forEach(function(pk){
+        plist(r.photos[pk]).forEach(function(pid){
+          if(pid && !/^https?:\/\//i.test(String(pid))) hasLegacyDrive=true;
+        });
+      });
+    }
+    ROWMETA[idx]={d:r.d,code:r.code,st:hasLegacyDrive?0:2};
+    if(hasLegacyDrive){
       detHtml+='<div class="p-st" id="pst-'+idx+'">กำลังโหลดรูปภาพ ('+pCount+' รูป)…</div>';
     }
 
@@ -1378,7 +1408,8 @@ function render(){
               '<div class="p-hd"><span class="k num">'+it.k+'</span><span class="tt">'+it.t+'</span><span class="sc num">'+r.s[ki]+'/10</span></div>'+
               '<div class="p-grid">';
             ps.forEach(function(id,n){
-              var cachedSrc=DATA[id]||"";
+              var isUrl=/^https?:\/\//i.test(String(id||""));
+              var cachedSrc=isUrl?String(id):(DATA[id]||"");
               photoHtml+='<div class="p-card" onclick="openGal(\''+gk+'\','+n+',event)"><img data-id="'+esc(id)+'" src="'+(cachedSrc||'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7')+'" onerror="imgErr(this)" alt="ข้อ '+it.k+'"><span>ข้อ '+it.k+' (รูป '+(n+1)+')</span></div>';
             });
             photoHtml+='</div></div>';
@@ -1417,7 +1448,7 @@ function render(){
       ?'<button type="button" class="btn-load-p" onclick="event.stopPropagation();toggleRow('+idx+')">📷 '+pCount+' รูป ▾</button>'
       :'–';
     var remarkCell=rCount>0
-      ?'<button type="button" class="btn-load-p" onclick="event.stopPropagation();toggleRow('+idx+')">💬 '+rCount+' ข้อ ▾</button>'
+      ?'<button type="button" class="btn-load-p" style="background:linear-gradient(135deg,#fef3c7,#fce7f3);color:#9a3412;border-color:rgba(245,158,11,.38)" onclick="event.stopPropagation();toggleRow('+idx+')">💬 '+rCount+' ข้อ ▾</button>'
       :'–';
 
     html+='<tr class="row-main" onclick="toggleRow('+idx+')">'+
@@ -1458,7 +1489,7 @@ function loadRowPhotos(idx,onDone){
     return;
   }
   m.st=1;
-  if(st){st.style.display="block";st.className="p-st";st.textContent="กำลังโหลดรูปจาก Google Drive…"}
+  if(st){st.style.display="block";st.className="p-st";st.textContent="กำลังโหลดรูปภาพ…"}
   google.script.run.withSuccessHandler(function(map){
     if(map&&typeof map==="object"){
       for(var id in map){if(map[id])DATA[id]=map[id];}
@@ -1474,7 +1505,7 @@ function loadRowPhotos(idx,onDone){
     }
     if(st){
       if(n)st.style.display="none";
-      else{st.className="p-st bad";st.textContent="ไม่พบไฟล์รูปใน Google Drive หรือยังไม่ได้ Deploy เวอร์ชันใหม่"}
+      else{st.className="p-st bad";st.textContent="โหลดรูปไม่ได้ กรุณาตรวจสอบลิงก์ GitHub หรือสิทธิ์การเข้าถึง"}
     }
     if(onDone)onDone();
   }).withFailureHandler(function(e){
